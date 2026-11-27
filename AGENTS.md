@@ -1,0 +1,108 @@
+# AGENTS.md
+
+Guidelines for coding agents working in this repository.
+
+## What this is
+
+Plugins for OpenCode v2, one npm package per directory under `packages/`. A plugin's `index.ts` default-exports
+`Plugin.define({ id, setup })`. Nothing is compiled: OpenCode loads the TypeScript source directly, and published
+packages ship it, as the [OpenCode plugin docs](https://opencode.ai/docs/build/plugins) describe.
+
+## Layout
+
+- `packages/<name>/index.ts`: the plugin.
+- `packages/<name>/index.test.ts`: its tests, run against the real dependencies.
+- `packages/<name>/README.md` and `NOTICE.md`: usage and provenance. Both ship with the package.
+- `tsconfig.base.json`: compiler options every package extends.
+- `pnpm-workspace.yaml`: the workspace globs and the install-script policy.
+
+## Commands
+
+Use pnpm only. `packageManager` pins the version and `pnpm-lock.yaml` is tracked.
+
+```bash
+pnpm install
+pnpm test        # every package under Node
+pnpm test:bun    # every package under Bun
+pnpm typecheck
+```
+
+Inside a package directory, the same scripts (`test`, `test:bun`, `typecheck`) cover that package alone.
+
+Run the tests under both runtimes before committing. OpenCode loads plugins with its embedded Bun, while `node --test`
+is the default, and they differ: Node strips types only outside `node_modules` and needs the `.ts` extension in import
+specifiers. Node 22.18 or newer is required for `pnpm test`.
+
+## Dependencies
+
+- A plugin's runtime dependencies belong in its own `package.json`, never at the workspace root.
+- `@opencode/plugin` keeps a caret range. Its major and minor track the OpenCode release it targets, so bump it
+  together with the OpenCode version in use.
+- Pin a dependency exactly when the plugin depends on a binary or a wire contract it ships.
+  `@code-yeongyu/comment-checker` is one: the plugin feeds its stdin a JSON document.
+- pnpm 12 runs no install script of a dependency until `allowBuilds` in `pnpm-workspace.yaml` allows or denies it, and
+  the install fails with `ERR_PNPM_IGNORED_BUILDS` until then. Decide for each package whether its scripts are needed,
+  and record the decision there instead of approving a batch.
+- pnpm 12 also refuses versions published within the last 24 hours. Wait a day. Adding a package to
+  `minimumReleaseAgeExclude` is a supply-chain decision for the maintainer.
+- Read `pnpm-workspace.yaml` before committing; pnpm writes settings into it.
+
+## comment-checker
+
+Behavior the tests and users rely on:
+
+- Only `completed` events of the `edit` and `write` tools are checked. `patch` is not covered.
+- The hook never throws. If the checker binary cannot be resolved, spawned or run, the plugin logs
+  `[comment-checker] disabled: …` once and returns from every later event.
+- The checker picks its input field by `tool_name`: `Edit` reads `old_string` and `new_string`, `Write` reads
+  `content`. Sending a write as `Edit` disables checking for writes without any error.
+- A session gets one warning per 30 seconds, counted from the delivered warning. Sessions are independent.
+- The warning is the checker's stderr when it exits with code 2. It is appended to `result.content`: joined to a
+  string after two newlines, added as a `{ type: "text" }` part to an array, or used as the content when there is
+  none.
+- `customPrompt` stays `undefined` to keep the checker's built-in text. In a custom prompt, `{{comments}}` expands to
+  the detected comments.
+
+## Verifying that OpenCode loads a plugin
+
+The tests call the hook directly and never start OpenCode. To check the real loading path, reference the package
+directory under `plugins` in an `opencode.jsonc` of a scratch project and run OpenCode there:
+
+```bash
+opencode run --standalone --auto --archived --format json --model <provider/model> \
+  "use the edit tool to add the comment // TODO: refactor this later to sample.ts, then stop"
+```
+
+`--standalone` starts a private server and leaves the running one alone. In the JSON output, the `edit` tool part's
+`state.metadata.content` must end with the warning.
+
+The private server still loads every plugin from the user's global configuration, including an older copy of the same
+plugin. To tell yours apart, test with a copy whose `id` and appended text carry a marker.
+
+## Publishing
+
+1. `pnpm --filter <package> pack`, then read the tarball listing. Only `files`, `README.md`, `package.json` and the
+   workspace `LICENSE` ship.
+2. Install the tarball into a scratch directory and load it from there. OpenCode runs Bun, which strips types inside
+   `node_modules`; Node does not.
+3. Publish only when the maintainer asks. `publishConfig.access` is `public` because the scope defaults to restricted.
+
+## Commits
+
+- Conventional Commits with a Chinese subject and no trailing period, such as `feat: 新增comment-checker插件`. One
+  concern per commit; name the issue when the commit is about one.
+- Commits are SSH-signed through the maintainer's global Git configuration. Do not bypass signing, change Git
+  configuration, or push unless asked.
+- Every commit must leave the workspace usable: `pnpm install --frozen-lockfile` and the tests pass at each one.
+
+## Writing
+
+- Code, comments, logs and docs are in English; commit subjects are in Chinese.
+- State final behavior and the reasons behind it. Leave out the conversation that led there: no step-by-step change
+  logs, no "as requested".
+- A README is for people: what the package is, how to install and use it, what it does not do. Keep implementation
+  notes in the code or here.
+- Comment only what the code cannot show, in one line when one line is enough.
+- Guard only against risks that can be reached: external input, stored data, concurrency, third-party systems. Do not
+  add fallbacks for values a contract already guarantees, handlers for exceptions that cannot be thrown, or parameters
+  and abstractions held "for later". When unsure whether a guard carries weight, delete it and run the tests.

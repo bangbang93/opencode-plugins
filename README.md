@@ -1,0 +1,47 @@
+# opencode-plugins
+
+[OpenCode](https://opencode.ai) v2 plugins, maintained as a pnpm workspace. Each directory under `packages/` is one
+plugin and one npm package.
+
+| Package | What it does |
+| --- | --- |
+| [`@bangbang93/opencode-comment-checker`](packages/comment-checker/README.md) | Makes the model justify or remove the comments it adds with `edit` and `write`. |
+
+## Develop
+
+Node 22.18 or newer, Bun, and pnpm 12 (the exact version is pinned in `package.json`).
+
+```bash
+pnpm install
+pnpm test        # every package, under Node
+pnpm test:bun    # every package, under Bun, the runtime OpenCode loads plugins with
+pnpm typecheck
+```
+
+Inside a package directory, `pnpm test`, `pnpm test:bun` and `pnpm typecheck` cover that package alone.
+
+## Load a checkout in OpenCode
+
+Point an entry of the `plugins` array in `opencode.jsonc` at a package directory. OpenCode loads the TypeScript source
+directly; there is nothing to build.
+
+```jsonc
+{
+  "plugins": ["~/src/opencode-plugins/packages/comment-checker"]
+}
+```
+
+To install a published version instead, see the package's README.
+
+## Add a plugin
+
+1. Create `packages/<name>/` with a `package.json` that declares `name`, `version`, `exports` and `files`.
+2. Add `index.ts` with a default export of `Plugin.define({ id, setup })`, and a `tsconfig.json` that extends
+   `../../tsconfig.base.json`.
+3. Declare the plugin's runtime dependencies in that package, add tests and a README, and list the package above.
+
+[AGENTS.md](AGENTS.md) covers the conventions that apply to every change.
+
+## License
+
+[MIT](LICENSE)

@@ -1,0 +1,31 @@
+{
+  "name": "@bangbang93/opencode-comment-checker",
+  "version": "0.1.0",
+  "description": "OpenCode plugin that makes the model justify or remove comments it adds with edit and write",
+  "type": "module",
+  "license": "MIT",
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "comment-checker"
+  ],
+  "exports": {
+    ".": "./index.ts"
+  },
+  "files": [
+    "index.ts",
+    "NOTICE.md"
+  ],
+  "scripts": {
+    "test": "node --test index.test.ts",
+    "test:bun": "bun test",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@code-yeongyu/comment-checker": "0.8.2",
+    "@opencode/plugin": "^2.4.2"
+  }
+}

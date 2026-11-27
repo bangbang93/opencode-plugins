@@ -43,9 +43,10 @@ specifiers. Node 22.18 or newer is required for `pnpm test`.
 - pnpm 12 runs no install script of a dependency until `allowBuilds` in `pnpm-workspace.yaml` allows or denies it, and
   the install fails with `ERR_PNPM_IGNORED_BUILDS` until then. Decide for each package whether its scripts are needed,
   and record the decision there instead of approving a batch.
-- pnpm 12 also refuses versions published within the last 24 hours. Wait a day. Adding a package to
-  `minimumReleaseAgeExclude` is a supply-chain decision for the maintainer.
-- Read `pnpm-workspace.yaml` before committing; pnpm writes settings into it.
+- pnpm 12 installs no version published within the last 24 hours. A range or a tag resolves to the newest older one
+  without a warning, so check which version a fresh release resolved to. An exact version is installed, and pnpm then
+  adds it to `minimumReleaseAgeExclude` in `pnpm-workspace.yaml` on its own. That entry is a supply-chain decision for
+  the maintainer: remove it and wait a day unless told otherwise. Read the file before every commit.
 
 ## comment-checker
 

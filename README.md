@@ -7,6 +7,7 @@ plugin and one npm package.
 | --- | --- |
 | [`@bangbang93/opencode-comment-checker`](packages/comment-checker/README.md) | Makes the model justify or remove the comments it adds with `edit` and `write`. |
 | [`@bangbang93/opencode-edit-error-recovery`](packages/edit-error-recovery/README.md) | Appends a reminder to a failed `edit` that tells the model to read the file before it tries again. |
+| [`@bangbang93/opencode-bash-file-read-guard`](packages/bash-file-read-guard/README.md) | Blocks `cat`, `head` and `tail` so the model reads files with the `read` tool. |
 
 ## Develop
 

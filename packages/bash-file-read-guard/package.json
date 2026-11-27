@@ -1,0 +1,30 @@
+{
+  "name": "@bangbang93/opencode-bash-file-read-guard",
+  "version": "0.1.0",
+  "description": "OpenCode plugin that blocks cat, head and tail so the model reads files with the read tool",
+  "type": "module",
+  "license": "MIT",
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "bash-file-read-guard"
+  ],
+  "exports": {
+    ".": "./index.ts"
+  },
+  "files": [
+    "index.ts",
+    "NOTICE.md"
+  ],
+  "scripts": {
+    "test": "node --test index.test.ts",
+    "test:bun": "bun test",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@opencode/plugin": "^2.4.2"
+  }
+}

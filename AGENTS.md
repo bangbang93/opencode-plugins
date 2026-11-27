@@ -76,6 +76,15 @@ Behavior the tests and users rely on:
   wording.
 - The hook never throws and leaves every other event untouched.
 
+## bash-file-read-guard
+
+Behavior the tests and users rely on:
+
+- The `execute.before` hook throws for `shell` and `bash` calls whose `command` is `cat FILE`, `head [-n N] FILE` or
+  `tail [-n N] FILE` and nothing else: one file, no option, pipe or second command. OpenCode then fails the call with
+  the warning as its error. OpenCode 2.4 registers the tool as `shell`; `bash` is accepted as well.
+- Every other event resolves, and `input` is never modified.
+
 ## Verifying that OpenCode loads a plugin
 
 The tests call the hook directly and never start OpenCode. To check the real loading path, reference the package

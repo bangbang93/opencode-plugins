@@ -192,6 +192,12 @@ importers:
         specifier: ^7.0.2
         version: 7.0.2
 
+  packages/bash-file-read-guard:
+    dependencies:
+      '@opencode/plugin':
+        specifier: ^2.4.2
+        version: 2.4.2(@opentelemetry/semantic-conventions@1.45.0)(redis@6.4.0(@opentelemetry/api@1.9.0))
+
   packages/comment-checker:
     dependencies:
       '@code-yeongyu/comment-checker':

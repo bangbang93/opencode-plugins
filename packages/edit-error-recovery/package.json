@@ -1,0 +1,30 @@
+{
+  "name": "@bangbang93/opencode-edit-error-recovery",
+  "version": "0.1.0",
+  "description": "OpenCode plugin that tells the model to read the file again after its edit failed",
+  "type": "module",
+  "license": "MIT",
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "edit-error-recovery"
+  ],
+  "exports": {
+    ".": "./index.ts"
+  },
+  "files": [
+    "index.ts",
+    "NOTICE.md"
+  ],
+  "scripts": {
+    "test": "node --test index.test.ts",
+    "test:bun": "bun test",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@opencode/plugin": "^2.4.2"
+  }
+}

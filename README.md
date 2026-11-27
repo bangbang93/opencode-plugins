@@ -6,6 +6,7 @@ plugin and one npm package.
 | Package | What it does |
 | --- | --- |
 | [`@bangbang93/opencode-comment-checker`](packages/comment-checker/README.md) | Makes the model justify or remove the comments it adds with `edit` and `write`. |
+| [`@bangbang93/opencode-edit-error-recovery`](packages/edit-error-recovery/README.md) | Appends a reminder to a failed `edit` that tells the model to read the file before it tries again. |
 
 ## Develop
 

@@ -64,6 +64,18 @@ Behavior the tests and users rely on:
 - `customPrompt` stays `undefined` to keep the checker's built-in text. In a custom prompt, `{{comments}}` expands to
   the detected comments.
 
+## edit-error-recovery
+
+Behavior the tests and users rely on:
+
+- Only `error` events of the `edit` tool are touched. The reminder is appended to `event.error.message` after the
+  original text and a blank line, under the heading `[edit-error-recovery]`.
+- A failure counts when its message contains one of three fragments of the `edit` tool's wording: `No changes to
+  apply:`, `Could not find oldString in` or `matches for oldString, but expected exactly one`. The fragments are not
+  anchored, because an earlier hook may put text in front of the message. Update them when OpenCode changes its
+  wording.
+- The hook never throws and leaves every other event untouched.
+
 ## Verifying that OpenCode loads a plugin
 
 The tests call the hook directly and never start OpenCode. To check the real loading path, reference the package

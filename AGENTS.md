@@ -85,6 +85,21 @@ Behavior the tests and users rely on:
   the warning as its error. OpenCode 2.4 registers the tool as `shell`; `bash` is accepted as well.
 - Every other event resolves, and `input` is never modified.
 
+## write-existing-file-guard
+
+Behavior the tests and users rely on:
+
+- Paths are resolved against `ctx.location.directory`, the directory of the project or worktree that the plugin
+  instance serves, and tracked by their real path. Only files inside that directory are guarded.
+- A completed `read` in `execute.after` grants its session one `write` of that file. A failed read, a `write`, `edit`
+  and `patch` grant nothing, and the `execute.before` hook inspects only `write`.
+- `write` to an existing file without a grant fails with `File already exists: <path>. Read it with the read tool
+  before you overwrite it.` A file that does not exist yet is never blocked.
+- A granted write removes the file from every other session's grants.
+- At most 256 sessions and 1024 files per session are kept, least recently used first. Map insertion order is the
+  recency record: `touch` re-inserts a session whenever it is used.
+- Sessions are independent, and a subagent has its own session.
+
 ## Verifying that OpenCode loads a plugin
 
 The tests call the hook directly and never start OpenCode. To check the real loading path, reference the package

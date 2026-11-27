@@ -1,0 +1,30 @@
+{
+  "name": "@bangbang93/opencode-write-existing-file-guard",
+  "version": "0.1.0",
+  "description": "OpenCode plugin that blocks write to an existing file the session has not read",
+  "type": "module",
+  "license": "MIT",
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "write-existing-file-guard"
+  ],
+  "exports": {
+    ".": "./index.ts"
+  },
+  "files": [
+    "index.ts",
+    "NOTICE.md"
+  ],
+  "scripts": {
+    "test": "node --test index.test.ts",
+    "test:bun": "bun test",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@opencode/plugin": "^2.4.2"
+  }
+}

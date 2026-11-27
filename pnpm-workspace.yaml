@@ -1,0 +1,6 @@
+packages:
+  - "packages/*"
+
+# The checker's postinstall is a fallback download from GitHub Releases; the binary comes from its npm platform package.
+allowBuilds:
+  "@code-yeongyu/comment-checker": false

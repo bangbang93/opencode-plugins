@@ -27,9 +27,13 @@ directly; there is nothing to build.
 
 ```jsonc
 {
-  "plugins": ["~/src/opencode-plugins/packages/comment-checker"]
+  "plugins": ["../opencode-plugins/packages/comment-checker"]
 }
 ```
+
+The entry is a directory path, absolute or relative to the `opencode.jsonc` that holds it. Do not prefix it with `~`:
+OpenCode loads such an entry, but its update check then treats it as an npm package, warns on every start and leaves a
+directory named `~` in `~/.cache/opencode/npm/`.
 
 To install a published version instead, see the package's README.
 

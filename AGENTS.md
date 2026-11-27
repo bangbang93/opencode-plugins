@@ -76,6 +76,10 @@ opencode run --standalone --auto --archived --format json --model <provider/mode
 `--standalone` starts a private server and leaves the running one alone. In the JSON output, the `edit` tool part's
 `state.metadata.content` must end with the warning.
 
+Reference the directory by an absolute or a relative path. A `~/` prefix loads as well, but it makes OpenCode's update
+check treat the entry as an npm package, which warns on every start. `opencode plugin list` exits before local plugins
+finish loading; the `loading plugin id=… entrypoint=…` lines in the logs are the reliable record of what was loaded.
+
 The private server still loads every plugin from the user's global configuration, including an older copy of the same
 plugin. To tell yours apart, test with a copy whose `id` and appended text carry a marker.
 

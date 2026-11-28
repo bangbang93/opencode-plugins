@@ -213,6 +213,24 @@ importers:
         specifier: ^2.4.2
         version: 2.4.2(@opentelemetry/semantic-conventions@1.45.0)(redis@6.4.0(@opentelemetry/api@1.9.0))
 
+  packages/opencode-aio:
+    dependencies:
+      '@bangbang93/opencode-bash-file-read-guard':
+        specifier: workspace:*
+        version: link:../bash-file-read-guard
+      '@bangbang93/opencode-comment-checker':
+        specifier: workspace:*
+        version: link:../comment-checker
+      '@bangbang93/opencode-edit-error-recovery':
+        specifier: workspace:*
+        version: link:../edit-error-recovery
+      '@bangbang93/opencode-write-existing-file-guard':
+        specifier: workspace:*
+        version: link:../write-existing-file-guard
+      '@opencode/plugin':
+        specifier: ^2.4.2
+        version: 2.4.2(@opentelemetry/semantic-conventions@1.45.0)(redis@6.4.0(@opentelemetry/api@1.9.0))
+
   packages/write-existing-file-guard:
     dependencies:
       '@opencode/plugin':

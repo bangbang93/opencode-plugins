@@ -9,6 +9,7 @@ plugin and one npm package.
 | [`@bangbang93/opencode-edit-error-recovery`](packages/edit-error-recovery/README.md) | Appends a reminder to a failed `edit` that tells the model to read the file before it tries again. |
 | [`@bangbang93/opencode-bash-file-read-guard`](packages/bash-file-read-guard/README.md) | Blocks `cat`, `head` and `tail` so the model reads files with the `read` tool. |
 | [`@bangbang93/opencode-write-existing-file-guard`](packages/write-existing-file-guard/README.md) | Blocks `write` to an existing file that the session has not read. |
+| [`@bangbang93/opencode-aio`](packages/opencode-aio/README.md) | Loads every plugin above with one entry. |
 
 ## Develop
 
@@ -46,6 +47,7 @@ To install a published version instead, see the package's README.
 2. Add `index.ts` with a default export of `Plugin.define({ id, setup })`, and a `tsconfig.json` that extends
    `../../tsconfig.base.json`.
 3. Declare the plugin's runtime dependencies in that package, add tests and a README, and list the package above.
+4. Add the package to `PLUGINS` and `dependencies` in `packages/opencode-aio`, so that the bundle ships it.
 
 [AGENTS.md](AGENTS.md) covers the conventions that apply to every change.
 

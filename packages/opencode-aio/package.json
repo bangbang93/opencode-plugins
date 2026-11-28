@@ -1,0 +1,33 @@
+{
+  "name": "@bangbang93/opencode-aio",
+  "version": "0.1.0",
+  "description": "OpenCode plugin that loads every @bangbang93/opencode plugin at once",
+  "type": "module",
+  "license": "MIT",
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "opencode-aio"
+  ],
+  "exports": {
+    ".": "./index.ts"
+  },
+  "files": [
+    "index.ts"
+  ],
+  "scripts": {
+    "test": "node --test index.test.ts",
+    "test:bun": "bun test",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@bangbang93/opencode-bash-file-read-guard": "workspace:*",
+    "@bangbang93/opencode-comment-checker": "workspace:*",
+    "@bangbang93/opencode-edit-error-recovery": "workspace:*",
+    "@bangbang93/opencode-write-existing-file-guard": "workspace:*",
+    "@opencode/plugin": "^2.4.2"
+  }
+}

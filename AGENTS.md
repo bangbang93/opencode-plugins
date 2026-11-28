@@ -100,6 +100,18 @@ Behavior the tests and users rely on:
   recency record: `touch` re-inserts a session whenever it is used.
 - Sessions are independent, and a subagent has its own session.
 
+## opencode-aio
+
+Behavior the tests and users rely on:
+
+- The bundle is one plugin with the id `opencode-aio`. Its `setup` calls the `setup` of every plugin in `PLUGINS`, in
+  order, with the same context. `"-opencode-aio"` turns them all off, and a bundled plugin that is listed next to the
+  bundle runs twice.
+- The bundled plugins are `workspace:*` dependencies: they link to the local packages and are published as exact
+  versions. A new plugin under `packages/` is added to `PLUGINS` and to `dependencies`.
+- None of the bundled plugins returns a cleanup from `setup`, so the bundle returns none either. A plugin that starts
+  returning one needs the bundle to run it.
+
 ## Verifying that OpenCode loads a plugin
 
 The tests call the hook directly and never start OpenCode. To check the real loading path, reference the package

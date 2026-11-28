@@ -13,6 +13,7 @@ packages ship it, as the [OpenCode plugin docs](https://opencode.ai/docs/build/p
 - `packages/<name>/index.ts`: the plugin.
 - `packages/<name>/index.test.ts`: its tests, run against the real dependencies.
 - `packages/<name>/README.md` and `NOTICE.md`: usage and provenance. Both ship with the package.
+- `packages/<name>/package.json`: its `repository` is this repository with `directory` set to the package's directory.
 - `tsconfig.base.json`: compiler options every package extends.
 - `pnpm-workspace.yaml`: the workspace globs and the install-script policy.
 

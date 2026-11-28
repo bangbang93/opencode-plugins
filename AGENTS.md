@@ -128,6 +128,9 @@ plugin. To tell yours apart, test with a copy whose `id` and appended text carry
    `node_modules`; Node does not.
 3. Publish only when the maintainer asks. `publishConfig.access` is `public` because the scope defaults to restricted.
 
+Each release is tagged `<name>-v<version>` at the commit that last changed the package, so the tagged tree holds the
+published content.
+
 ## Commits
 
 - Conventional Commits with a Chinese subject and no trailing period, such as `feat: 新增comment-checker插件`. One

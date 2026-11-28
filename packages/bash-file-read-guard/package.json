@@ -4,6 +4,11 @@
   "description": "OpenCode plugin that blocks cat, head and tail so the model reads files with the read tool",
   "type": "module",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+ssh://git@github.com/bangbang93/opencode-plugins.git",
+    "directory": "packages/bash-file-read-guard"
+  },
   "keywords": [
     "opencode",
     "opencode-plugin",

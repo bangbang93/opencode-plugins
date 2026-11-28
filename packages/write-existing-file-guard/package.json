@@ -4,6 +4,11 @@
   "description": "OpenCode plugin that blocks write to an existing file the session has not read",
   "type": "module",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+ssh://git@github.com/bangbang93/opencode-plugins.git",
+    "directory": "packages/write-existing-file-guard"
+  },
   "keywords": [
     "opencode",
     "opencode-plugin",

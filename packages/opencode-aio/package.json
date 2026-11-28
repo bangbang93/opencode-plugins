@@ -4,6 +4,11 @@
   "description": "OpenCode plugin that loads every @bangbang93/opencode plugin at once",
   "type": "module",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+ssh://git@github.com/bangbang93/opencode-plugins.git",
+    "directory": "packages/opencode-aio"
+  },
   "keywords": [
     "opencode",
     "opencode-plugin",

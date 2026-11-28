@@ -2,6 +2,10 @@
   "name": "opencode-plugins",
   "private": true,
   "packageManager": "pnpm@12.23.0",
+  "repository": {
+    "type": "git",
+    "url": "git+ssh://git@github.com/bangbang93/opencode-plugins.git"
+  },
   "scripts": {
     "test": "pnpm -r test",
     "test:bun": "pnpm -r test:bun",

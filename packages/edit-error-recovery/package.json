@@ -4,6 +4,11 @@
   "description": "OpenCode plugin that tells the model to read the file again after its edit failed",
   "type": "module",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+ssh://git@github.com/bangbang93/opencode-plugins.git",
+    "directory": "packages/edit-error-recovery"
+  },
   "keywords": [
     "opencode",
     "opencode-plugin",

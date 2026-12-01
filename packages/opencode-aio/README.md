@@ -17,7 +17,7 @@ Add the package to `plugins` in `opencode.jsonc`:
 
 ```jsonc
 {
-  "plugins": ["@bangbang93/opencode-aio@0.1.0"]
+  "plugins": ["@bangbang93/opencode-aio@0.2.0"]
 }
 ```
 
@@ -33,7 +33,7 @@ To run a checkout of the repository instead, point the entry at `packages/openco
   {
     "plugins": [
       {
-        "package": "@bangbang93/opencode-aio@0.1.0",
+        "package": "@bangbang93/opencode-aio@0.2.0",
         "options": { "comment-checker": { "allow": ["^准备"] } }
       }
     ]

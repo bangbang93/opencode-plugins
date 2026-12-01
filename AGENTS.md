@@ -156,9 +156,12 @@ listed plugin never runs and a later entry with that id re-enables the global co
    package name makes OpenCode fetch the published package instead. OpenCode runs Bun, which strips types inside
    `node_modules`; Node does not.
 3. Publish only when the maintainer asks. `publishConfig.access` is `public` because the scope defaults to restricted.
+   npm asks for a one-time password, passed with `--otp`. The packument and the tarball take a few minutes to appear
+   after the publish; `/-/package/<name>/dist-tags` on the registry answers before the cached packument does.
+4. Record the release in `CHANGELOG.md` under its package, with the day it reached npm.
 
-Each release is tagged `<name>-v<version>` at the commit that last changed the package, so the tagged tree holds the
-published content.
+The version bump is its own commit, and the README install snippets move to the new version with it. Each release is
+tagged `<name>-v<version>` at that commit, so the tagged tree holds the published content.
 
 ## Commits
 

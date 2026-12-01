@@ -1,7 +1,7 @@
 # opencode-plugins
 
 [OpenCode](https://opencode.ai) v2 plugins, maintained as a pnpm workspace. Each directory under `packages/` is one
-plugin and one npm package.
+plugin and one npm package. Releases are listed in [CHANGELOG.md](CHANGELOG.md).
 
 | Package | What it does |
 | --- | --- |

@@ -9,6 +9,9 @@ const PLUGINS = [commentChecker, editErrorRecovery, bashFileReadGuard, writeExis
 export default Plugin.define({
   id: "opencode-aio",
   async setup(ctx) {
-    for (const plugin of PLUGINS) await plugin.setup(ctx)
+    // Each bundled plugin gets the options under its own id, as it would when listed on its own.
+    for (const plugin of PLUGINS) {
+      await plugin.setup(Object.create(ctx, { options: { value: ctx.options[plugin.id] ?? {} } }))
+    }
   },
 })

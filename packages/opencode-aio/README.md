@@ -27,6 +27,19 @@ To run a checkout of the repository instead, point the entry at `packages/openco
 
 - The bundle is a single plugin with the id `opencode-aio`. It sets up the bundled plugins in the order of the table,
   each with the context it would get on its own, so they behave as if they were listed one by one.
+- To configure a bundled plugin, put its options under its id in the bundle's `options`:
+
+  ```jsonc
+  {
+    "plugins": [
+      {
+        "package": "@bangbang93/opencode-aio@0.1.0",
+        "options": { "comment-checker": { "allow": ["^准备"] } }
+      }
+    ]
+  }
+  ```
+
 - Add `"-opencode-aio"` to the `plugins` array to turn all of them off. To leave one out, list the plugins you want
   one by one instead of the bundle.
 - Do not list the bundle together with one of the bundled plugins, because that plugin would then run twice.

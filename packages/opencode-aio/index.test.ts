@@ -15,7 +15,7 @@ type Project = {
   after: (event: AfterEvent) => Promise<void>
 }
 
-async function setup(t: TestContext): Promise<Project> {
+async function setup(t: TestContext, options: Readonly<Record<string, unknown>> = {}): Promise<Project> {
   const directory = mkdtempSync(join(tmpdir(), "opencode-aio-"))
   t.after(() => rmSync(directory, { recursive: true, force: true }))
   writeFileSync(join(directory, "existing.txt"), "original\n")
@@ -23,7 +23,7 @@ async function setup(t: TestContext): Promise<Project> {
   const registered = new Map<string, Array<(event: HookEvent) => Promise<void>>>()
   const ctx = {
     location: { directory },
-    options: {},
+    options,
     tool: {
       async hook(name: string, callback: (event: HookEvent) => Promise<void>) {
         registered.set(name, [...(registered.get(name) ?? []), callback])
@@ -58,6 +58,24 @@ test("a comment added with edit is reported", async (t) => {
   await project.after(event)
   if (event.status !== "completed") return
   assert.match(event.result.content, /^Edited .+\n\n[\s\S]*DETECTED/)
+})
+
+test("a bundled plugin reads its options from under its id", async (t) => {
+  const project = await setup(t, { "comment-checker": { allow: ["^TODO"] } })
+  const event: AfterEvent = {
+    tool: "edit",
+    sessionID: "session",
+    status: "completed",
+    input: {
+      path: "/project/src/total.ts",
+      oldString: "const total = price * quantity\n",
+      newString: "// TODO: refactor this later\nconst total = price * quantity\n",
+    },
+    result: { content: "Edited /project/src/total.ts (1 replacement)" },
+  }
+  await project.after(event)
+  if (event.status !== "completed") return
+  assert.equal(event.result.content, "Edited /project/src/total.ts (1 replacement)")
 })
 
 test("a failed edit carries the reminder to read the file", async (t) => {

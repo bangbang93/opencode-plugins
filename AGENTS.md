@@ -114,8 +114,9 @@ Behavior the tests and users rely on:
 Behavior the tests and users rely on:
 
 - The bundle is one plugin with the id `opencode-aio`. Its `setup` calls the `setup` of every plugin in `PLUGINS`, in
-  order, with the same context. `"-opencode-aio"` turns them all off, and a bundled plugin that is listed next to the
-  bundle runs twice.
+  order, with the same context except `options`, which is the bundle's `options[<plugin id>]`, so that a bundled
+  plugin is configured as it would be on its own. `"-opencode-aio"` turns them all off, and a bundled plugin that is
+  listed next to the bundle runs twice.
 - The bundled plugins are `workspace:*` dependencies: they link to the local packages and are published as exact
   versions. A new plugin under `packages/` is added to `PLUGINS` and to `dependencies`.
 - None of the bundled plugins returns a cleanup from `setup`, so the bundle returns none either. A plugin that starts

@@ -23,6 +23,7 @@ async function setup(t: TestContext): Promise<Project> {
   const registered = new Map<string, Array<(event: HookEvent) => Promise<void>>>()
   const ctx = {
     location: { directory },
+    options: {},
     tool: {
       async hook(name: string, callback: (event: HookEvent) => Promise<void>) {
         registered.set(name, [...(registered.get(name) ?? []), callback])

@@ -1,18 +1,21 @@
 import assert from "node:assert/strict"
-import test from "node:test"
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import test, { type TestContext } from "node:test"
 import { Plugin } from "@opencode/plugin"
 import plugin from "./index.ts"
 
 type TextPart = { type: "text"; text: string }
 type Content = string | ReadonlyArray<TextPart>
-type Completed = {
-  tool: string
-  sessionID: string
-  status: "completed"
-  input: unknown
-  result: { content?: Content }
+type BeforeEvent = { tool: string; sessionID: string; id: string; input: unknown }
+type Completed = BeforeEvent & { status: "completed"; result: { content?: Content } }
+type AfterEvent = Completed | { tool: string; sessionID: string; id: string; status: "error"; input: unknown }
+type HookEvent = BeforeEvent | AfterEvent
+type Project = {
+  before: (event: BeforeEvent) => Promise<void>
+  after: (event: AfterEvent) => Promise<void>
 }
-type AfterEvent = Completed | { tool: string; sessionID: string; status: "error"; input: unknown }
 
 const TODO = "TODO: refactor this later"
 const DETECTED = /DETECTED/
@@ -31,31 +34,53 @@ const editKeepingComment = {
 const writeAddingComment = { path: "/project/app.py", content: `# ${TODO}\nprint("hi")\n` }
 const writeWithoutComment = { ...writeAddingComment, content: 'print("hi")\n' }
 
-async function loadHook(): Promise<(event: AfterEvent) => Promise<void>> {
-  let hook: ((event: AfterEvent) => Promise<void>) | undefined
+function tempProject(): string {
+  return mkdtempSync(join(tmpdir(), "comment-checker-"))
+}
+
+async function setup(
+  t: TestContext,
+  options: Readonly<Record<string, unknown>> = {},
+  directory = tempProject(),
+): Promise<Project> {
+  t.after(() => rmSync(directory, { recursive: true, force: true }))
+  const registered = new Map<string, Array<(event: HookEvent) => Promise<void>>>()
   const ctx = {
+    location: { directory },
+    options,
     tool: {
-      async hook(name: string, callback: (event: AfterEvent) => Promise<void>) {
-        if (name === "execute.after") hook = callback
+      async hook(name: string, callback: (event: HookEvent) => Promise<void>) {
+        registered.set(name, [...(registered.get(name) ?? []), callback])
         return { dispose: async () => {} }
       },
     },
   } as unknown as Plugin.Context
   await plugin.setup(ctx)
-  if (hook === undefined) throw new Error('the plugin did not register "execute.after"')
-  return hook
+  const dispatch = async (name: string, event: HookEvent) => {
+    for (const hook of registered.get(name) ?? []) await hook(event)
+  }
+  if (!registered.has("execute.before") || !registered.has("execute.after")) {
+    throw new Error("the plugin did not register both hooks")
+  }
+  return {
+    before: (event) => dispatch("execute.before", event),
+    after: (event) => dispatch("execute.after", event),
+  }
 }
 
-function completed(tool: string, input: unknown, content?: Content, sessionID = "session"): Completed {
-  return content === undefined
-    ? { tool, sessionID, status: "completed", input, result: {} }
-    : { tool, sessionID, status: "completed", input, result: { content } }
+function completed(tool: string, input: unknown, content?: Content, sessionID = "session", id = "call"): Completed {
+  return { tool, sessionID, id, status: "completed", input, result: content === undefined ? {} : { content } }
 }
 
 function textOf(event: Completed): string {
   const { content } = event.result
   if (typeof content !== "string") throw new Error(`expected string content, got ${typeof content}`)
   return content
+}
+
+function commentListOf(event: Completed): string {
+  const text = textOf(event)
+  return text.slice(text.indexOf("<comments"))
 }
 
 function partsOf(event: Completed): ReadonlyArray<TextPart> {
@@ -66,40 +91,40 @@ function partsOf(event: Completed): ReadonlyArray<TextPart> {
   return content
 }
 
-async function assertUntouched(hook: (event: AfterEvent) => Promise<void>, event: Completed): Promise<void> {
+async function assertUntouched(project: Project, event: Completed): Promise<void> {
   const snapshot = structuredClone(event.result)
-  await hook(event)
+  await project.after(event)
   assert.deepEqual(event.result, snapshot)
 }
 
-test("edit that adds a comment: the warning is appended to string content", async () => {
-  const hook = await loadHook()
+test("edit that adds a comment: the warning is appended to string content", async (t) => {
+  const project = await setup(t)
   const event = completed("edit", editAddingComment, "ok")
-  await hook(event)
+  await project.after(event)
   assert.match(textOf(event), /^ok\n\n[\s\S]*DETECTED/)
 })
 
-test("edit without a comment: the result is left untouched", async () => {
-  const hook = await loadHook()
-  await assertUntouched(hook, completed("edit", editWithoutComment, "ok"))
+test("edit without a comment: the result is left untouched", async (t) => {
+  const project = await setup(t)
+  await assertUntouched(project, completed("edit", editWithoutComment, "ok"))
 })
 
-test("edit that keeps a comment already in the old text: the result is left untouched", async () => {
-  const hook = await loadHook()
-  await assertUntouched(hook, completed("edit", editKeepingComment, "ok"))
+test("edit that keeps a comment already in the old text: the result is left untouched", async (t) => {
+  const project = await setup(t)
+  await assertUntouched(project, completed("edit", editKeepingComment, "ok"))
 })
 
-test("write that adds a comment and returns no content: the warning becomes the content", async () => {
-  const hook = await loadHook()
+test("write that adds a comment and returns no content: the warning becomes the content", async (t) => {
+  const project = await setup(t)
   const event = completed("write", writeAddingComment)
-  await hook(event)
+  await project.after(event)
   assert.match(textOf(event), DETECTED)
 })
 
-test("write that adds a comment: the warning is appended as a text part", async () => {
-  const hook = await loadHook()
+test("write that adds a comment: the warning is appended as a text part", async (t) => {
+  const project = await setup(t)
   const event = completed("write", writeAddingComment, [{ type: "text", text: "line 1" }])
-  await hook(event)
+  await project.after(event)
   const parts = partsOf(event)
   assert.deepEqual(parts[0], { type: "text", text: "line 1" })
   assert.equal(parts.length, 2)
@@ -107,49 +132,142 @@ test("write that adds a comment: the warning is appended as a text part", async 
   assert.match(parts[1].text, DETECTED)
 })
 
-test("write without a comment: the result is left untouched", async () => {
-  const hook = await loadHook()
-  await assertUntouched(hook, completed("write", writeWithoutComment, "ok"))
+test("write without a comment: the result is left untouched", async (t) => {
+  const project = await setup(t)
+  await assertUntouched(project, completed("write", writeWithoutComment, "ok"))
 })
 
-test("a failed edit neither rejects nor gains a result", async () => {
-  const hook = await loadHook()
-  const event: AfterEvent = { tool: "edit", sessionID: "session", status: "error", input: editAddingComment }
-  await assert.doesNotReject(hook(event))
+test("a failed edit neither rejects nor gains a result", async (t) => {
+  const project = await setup(t)
+  const event: AfterEvent = { tool: "edit", sessionID: "session", id: "call", status: "error", input: editAddingComment }
+  await assert.doesNotReject(project.after(event))
   assert.equal("result" in event, false)
 })
 
-test("other tools are left untouched", async () => {
-  const hook = await loadHook()
-  await assertUntouched(hook, completed("bash", { command: "echo hi" }, `# ${TODO}\n`))
+test("other tools are left untouched", async (t) => {
+  const project = await setup(t)
+  await assertUntouched(project, completed("bash", { command: "echo hi" }, `# ${TODO}\n`))
 })
 
-test("a session gets one warning per 30 seconds", async () => {
-  const hook = await loadHook()
+test("a session gets one warning per 30 seconds", async (t) => {
+  const project = await setup(t)
   const first = completed("edit", editAddingComment, "ok")
   const second = completed("edit", editAddingComment, "ok")
-  await hook(first)
-  await hook(second)
+  await project.after(first)
+  await project.after(second)
   assert.match(textOf(first), DETECTED)
   assert.equal(textOf(second), "ok")
 })
 
-test("the 30-second window opens only once a warning was delivered", async () => {
-  const hook = await loadHook()
+test("the 30-second window opens only once a warning was delivered", async (t) => {
+  const project = await setup(t)
   const quiet = completed("edit", editWithoutComment, "ok")
   const loud = completed("edit", editAddingComment, "ok")
-  await hook(quiet)
-  await hook(loud)
+  await project.after(quiet)
+  await project.after(loud)
   assert.equal(textOf(quiet), "ok")
   assert.match(textOf(loud), DETECTED)
 })
 
-test("sessions are throttled separately", async () => {
-  const hook = await loadHook()
+test("sessions are throttled separately", async (t) => {
+  const project = await setup(t)
   const first = completed("edit", editAddingComment, "ok", "session-1")
   const second = completed("edit", editAddingComment, "ok", "session-2")
-  await hook(first)
-  await hook(second)
+  await project.after(first)
+  await project.after(second)
   assert.match(textOf(first), DETECTED)
   assert.match(textOf(second), DETECTED)
+})
+
+test("a BDD or AAA keyword that introduces a step description is not reported", async (t) => {
+  const project = await setup(t)
+  const input = {
+    ...editAddingComment,
+    newString: "// Arrange: a logged-in user\n// Act: run the job\n// then: the row is written\nconst total = price * quantity\n",
+  }
+  await assertUntouched(project, completed("edit", input, "ok"))
+})
+
+test("allowed comments are removed from the list of a warning that still reports others", async (t) => {
+  const project = await setup(t)
+  const input = {
+    ...editAddingComment,
+    newString: `// given: a user with one project\n// ${TODO}\nconst total = price * quantity\n`,
+  }
+  const event = completed("edit", input, "ok")
+  await project.after(event)
+  const text = textOf(event)
+  assert.match(text, DETECTED)
+  assert.equal(commentListOf(event), `<comments file="/project/src/total.ts">\n\t<comment line-number="2">// ${TODO}</comment>\n</comments>`)
+})
+
+test('"allow" patterns drop the comments they match and keep the rest', async (t) => {
+  const project = await setup(t, { allow: ["^准备", "^断言[:：]"] })
+  const input = {
+    ...editAddingComment,
+    newString: "// 准备：已登录用户\n// 断言：写入一行\n// 执行\nconst total = price * quantity\n",
+  }
+  const event = completed("edit", input, "ok")
+  await project.after(event)
+  assert.equal(commentListOf(event), `<comments file="/project/src/total.ts">\n\t<comment line-number="3">// 执行</comment>\n</comments>`)
+})
+
+test('"skipPaths" globs leave matching files unchecked and other files checked', async (t) => {
+  const directory = tempProject()
+  const project = await setup(t, { skipPaths: ["**/*Test.kt", "src/test/**"] }, directory)
+  const editOf = (path: string) => completed("edit", { ...editAddingComment, path: join(directory, path) }, "ok")
+  await assertUntouched(project, editOf("src/UserTest.kt"))
+  await assertUntouched(project, editOf("src/test/total.ts"))
+  const event = editOf("src/total.ts")
+  await project.after(event)
+  assert.match(textOf(event), DETECTED)
+})
+
+test('"prompt" replaces the built-in text and still loses the allowed comments', async (t) => {
+  const project = await setup(t, { prompt: "Comments left:\n{{comments}}" })
+  const input = { ...editAddingComment, newString: `// given: a user\n// ${TODO}\nconst total = price * quantity\n` }
+  const event = completed("edit", input, "ok")
+  await project.after(event)
+  assert.equal(
+    textOf(event),
+    `ok\n\nComments left:\n<comments file="/project/src/total.ts">\n\t<comment line-number="2">// ${TODO}</comment>\n</comments>`,
+  )
+})
+
+test('a "prompt" without {{comments}} goes out as written, so "allow" cannot apply to it', async (t) => {
+  const project = await setup(t, { prompt: "Explain the comments.", allow: ["^TODO"] })
+  const event = completed("edit", editAddingComment, "ok")
+  await project.after(event)
+  assert.equal(textOf(event), "ok\n\nExplain the comments.")
+})
+
+test("a write that keeps the comments of the file it replaces reports only what it adds", async (t) => {
+  const directory = tempProject()
+  const file = join(directory, "UserTest.kt")
+  const original = '// Arrange: a logged-in user\nval user = login("a")\n'
+  writeFileSync(file, original)
+  const project = await setup(t, {}, directory)
+
+  const kept = completed("write", { path: file, content: `${original}val result = run(user)\n` }, "ok", "session", "call-1")
+  await project.before(kept)
+  await project.after(kept)
+  assert.equal(textOf(kept), "ok")
+
+  const extended = completed("write", { path: file, content: `${original}// hack\nval result = run(user)\n` }, "ok", "session", "call-2")
+  await project.before(extended)
+  await project.after(extended)
+  assert.equal(commentListOf(extended), `<comments file="${file}">\n\t<comment line-number="3">// hack</comment>\n</comments>`)
+})
+
+test("a write of a file that does not exist yet reports every comment in it", async (t) => {
+  const project = await setup(t)
+  const event = completed("write", { ...writeAddingComment, path: "/project/src/new.py" }, "ok")
+  await project.before(event)
+  await project.after(event)
+  assert.match(textOf(event), DETECTED)
+})
+
+test("an option of the wrong type fails the setup with its name", async () => {
+  const ctx = { location: { directory: "/project" }, options: { allow: "TODO" } } as unknown as Plugin.Context
+  await assert.rejects(async () => plugin.setup(ctx), /comment-checker: "allow" must be an array of strings/)
 })

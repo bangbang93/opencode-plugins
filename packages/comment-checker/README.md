@@ -29,7 +29,8 @@ To run a checkout of the repository instead, point the entry at `packages/commen
 
 ## Configure
 
-Options come from the `options` object of the plugin entry in `opencode.jsonc`, so a project can set its own in the config file at its root or under `.opencode/`:
+Options come from the `options` object of the plugin entry in `opencode.jsonc`, so a project can set its own in the config file at its root or under `.opencode/`. Through the
+[`opencode-aio`](../opencode-aio/README.md) bundle the options go under `"comment-checker"`; see that README for where the bundle can be configured.
 
 ```jsonc
 {

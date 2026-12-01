@@ -140,13 +140,17 @@ check treat the entry as an npm package, which warns on every start. `opencode p
 finish loading; the `loading plugin id=… entrypoint=…` lines in the logs are the reliable record of what was loaded.
 
 The private server still loads every plugin from the user's global configuration, including an older copy of the same
-plugin. To tell yours apart, test with a copy whose `id` and appended text carry a marker.
+plugin. OpenCode runs one plugin per id, the copy it loaded first, so a scratch copy that shares an id with a globally
+listed plugin never runs and a later entry with that id re-enables the global copy. Either point
+`OPENCODE_CONFIG_DIR` at a scratch directory that holds only the plugins under test, or test a copy with a distinct
+`id` and a marker in its appended text.
 
 ## Publishing
 
 1. `pnpm --filter <package> pack`, then read the tarball listing. Only `files`, `README.md`, `package.json` and the
    workspace `LICENSE` ship.
-2. Install the tarball into a scratch directory and load it from there. OpenCode runs Bun, which strips types inside
+2. Install the tarball into a scratch directory and load it from there by its path (`./node_modules/<name>`); a bare
+   package name makes OpenCode fetch the published package instead. OpenCode runs Bun, which strips types inside
    `node_modules`; Node does not.
 3. Publish only when the maintainer asks. `publishConfig.access` is `public` because the scope defaults to restricted.
 

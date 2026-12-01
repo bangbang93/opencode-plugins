@@ -40,6 +40,9 @@ To run a checkout of the repository instead, point the entry at `packages/openco
   }
   ```
 
+  OpenCode runs one plugin per id, the copy it loaded first. A project cannot hand options to the bundle by listing
+  it again while the global configuration already lists it: configure the bundle where it is listed, or disable it
+  in the project and list the bundled plugins one by one with their options.
 - Add `"-opencode-aio"` to the `plugins` array to turn all of them off. To leave one out, list the plugins you want
   one by one instead of the bundle.
 - Do not list the bundle together with one of the bundled plugins, because that plugin would then run twice.

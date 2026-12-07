@@ -20,6 +20,8 @@ type CheckerInput =
   | { file_path: string; content: string }
 
 type Options = {
+  /** The checker to run instead of the one that comes with `@code-yeongyu/comment-checker`: a path, or the name of a command on `PATH`. */
+  binary: string | undefined
   /** Sent as the checker's `--prompt` instead of its built-in text. `{{comments}}` expands to the comments that are still reported. */
   prompt: string | undefined
   /** Patterns matched case-insensitively against a comment without its markers. A match is not reported. */
@@ -30,9 +32,9 @@ type Options = {
 
 const require = createRequire(import.meta.url)
 
-function resolveBinary(): string | null {
+function resolveBinary(configured: string | undefined): string | null {
   try {
-    return require("@code-yeongyu/comment-checker").getBinaryPath()
+    return configured ?? require("@code-yeongyu/comment-checker").getBinaryPath()
   } catch (error) {
     console.error(`[comment-checker] disabled: ${(error as Error).message}`)
     return null
@@ -40,9 +42,12 @@ function resolveBinary(): string | null {
 }
 
 function readOptions(raw: Readonly<Record<string, unknown>>): Options {
-  const { prompt } = raw
-  if (prompt !== undefined && typeof prompt !== "string") {
-    throw new Error('comment-checker: "prompt" must be a string')
+  const text = (name: "binary" | "prompt"): string | undefined => {
+    const value = raw[name]
+    if (value !== undefined && typeof value !== "string") {
+      throw new Error(`comment-checker: "${name}" must be a string`)
+    }
+    return value
   }
   const list = (name: "allow" | "skipPaths"): string[] => {
     const value = raw[name]
@@ -52,7 +57,7 @@ function readOptions(raw: Readonly<Record<string, unknown>>): Options {
     }
     return value
   }
-  return { prompt, allow: list("allow"), skipPaths: list("skipPaths") }
+  return { binary: text("binary"), prompt: text("prompt"), allow: list("allow"), skipPaths: list("skipPaths") }
 }
 
 // `**/` also matches no directory at all, so `**/*.kt` covers a file at the root.
@@ -142,10 +147,10 @@ function withWarning<T>(content: string | ReadonlyArray<T> | undefined, warning:
 export default Plugin.define({
   id: "comment-checker",
   async setup(ctx) {
-    const { prompt, allow, skipPaths } = readOptions(ctx.options)
+    const { binary: configured, prompt, allow, skipPaths } = readOptions(ctx.options)
     const allowed = [BDD_STEP, ...allow.map((pattern) => new RegExp(pattern, "i"))]
     const skipped = skipPaths.map(globToRegExp)
-    let binary = resolveBinary()
+    let binary = resolveBinary(configured)
     const lastWarningAt = new Map<string, number>()
     // The content a write replaces, by tool call, so that the comments it keeps are not reported as new.
     const replaced = new Map<string, string>()

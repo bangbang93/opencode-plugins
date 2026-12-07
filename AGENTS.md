@@ -58,6 +58,8 @@ Behavior the tests and users rely on:
 - The hook never throws. If the checker binary cannot be resolved, spawned or run, the plugin logs
   `[comment-checker] disabled: …` once and returns from every later event. An option of the wrong type is the one
   thing that fails, at setup, with the option's name in the message.
+- `binary` names the checker to run instead of the one from `@code-yeongyu/comment-checker`: a path, or a command
+  on `PATH`. One that cannot be started disables the plugin as a missing packaged checker does.
 - The checker picks its input field by `tool_name`: `Edit` reads `old_string` and `new_string`, `Write` reads
   `content`. A `write` that replaces an existing file is sent as `Edit`, with the file's content from
   `execute.before` as `old_string`, so the comments it keeps are not reported. A file that cannot be read in

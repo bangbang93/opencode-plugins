@@ -267,7 +267,25 @@ test("a write of a file that does not exist yet reports every comment in it", as
   assert.match(textOf(event), DETECTED)
 })
 
+test('"binary" runs that checker instead of the packaged one', async (t) => {
+  const directory = tempProject()
+  const binary = join(directory, "checker")
+  writeFileSync(binary, '#!/bin/sh\necho "reported by the configured checker" >&2\nexit 2\n', { mode: 0o755 })
+  const project = await setup(t, { binary }, directory)
+  const event = completed("edit", editWithoutComment, "ok")
+  await project.after(event)
+  assert.equal(textOf(event), "ok\n\nreported by the configured checker")
+})
+
 test("an option of the wrong type fails the setup with its name", async () => {
-  const ctx = { location: { directory: "/project" }, options: { allow: "TODO" } } as unknown as Plugin.Context
-  await assert.rejects(async () => plugin.setup(ctx), /comment-checker: "allow" must be an array of strings/)
+  const cases = [
+    [{ allow: "TODO" }, 'comment-checker: "allow" must be an array of strings'],
+    [{ skipPaths: "src/**" }, 'comment-checker: "skipPaths" must be an array of strings'],
+    [{ binary: 42 }, 'comment-checker: "binary" must be a string'],
+    [{ prompt: 42 }, 'comment-checker: "prompt" must be a string'],
+  ]
+  for (const [options, message] of cases) {
+    const ctx = { location: { directory: "/project" }, options } as unknown as Plugin.Context
+    await assert.rejects(async () => plugin.setup(ctx), (error: Error) => error.message === message)
+  }
 })

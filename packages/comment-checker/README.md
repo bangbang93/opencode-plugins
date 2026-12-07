@@ -52,6 +52,7 @@ Options come from the `options` object of the plugin entry in `opencode.jsonc`, 
 | `allow` | Regular expressions, matched case-insensitively against a comment without its markers (`//`, `#`, `--`, `/* */`). A match is not reported. |
 | `skipPaths` | Globs of files that are not checked, relative to the project directory. `*` and `?` stay within one path segment, `**` spans segments, and `**/` also matches no directory. |
 | `prompt` | The warning text, sent to the checker in place of its built-in one. `{{comments}}` expands to the list of comments that are still reported. A prompt without `{{comments}}` prints no list, so `allow` cannot apply to it. |
+| `binary` | The checker to run instead of the one that comes with `@code-yeongyu/comment-checker`: a path, or the name of a command on `PATH`. Use it to run a build that has a fix the published release lacks. One that cannot be started disables the plugin like a missing packaged checker. |
 
 An option of the wrong type fails the plugin's setup with the option's name.
 

@@ -25,7 +25,8 @@ This plugin re-implements the comment-checker hook of
 
 - The plugin talks to the checker over its stdin JSON contract and parses the `<comment>` elements of its warning, so `@code-yeongyu/comment-checker` is pinned to an exact
   version. Its `postinstall` is only a fallback download from GitHub Releases. This workspace denies it in
-  `pnpm-workspace.yaml`, so the binary always comes from the integrity-checked npm platform package.
+  `pnpm-workspace.yaml`, so the binary comes from the integrity-checked npm platform package unless the `binary`
+  option names another checker.
 - `@opencode/plugin` must stay compatible with the OpenCode release that loads the plugin.
 
 ## Disable

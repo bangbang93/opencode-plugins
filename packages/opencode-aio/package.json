@@ -1,6 +1,6 @@
 {
   "name": "@bangbang93/opencode-aio",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "OpenCode plugin that loads every @bangbang93/opencode plugin at once",
   "type": "module",
   "license": "MIT",

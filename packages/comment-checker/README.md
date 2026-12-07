@@ -12,7 +12,7 @@ Add the package to `plugins` in `opencode.jsonc`:
 
 ```jsonc
 {
-  "plugins": ["@bangbang93/opencode-comment-checker@0.2.0"]
+  "plugins": ["@bangbang93/opencode-comment-checker@0.3.0"]
 }
 ```
 
@@ -36,7 +36,7 @@ Options come from the `options` object of the plugin entry in `opencode.jsonc`, 
 {
   "plugins": [
     {
-      "package": "@bangbang93/opencode-comment-checker@0.2.0",
+      "package": "@bangbang93/opencode-comment-checker@0.3.0",
       "options": {
         "allow": ["^准备", "^执行", "^断言"],
         "skipPaths": ["**/*Test.kt", "src/test/**"],

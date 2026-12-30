@@ -13,7 +13,7 @@ This plugin re-implements the comment-checker hook of
 
 ## Differences from the oh-my-openagent hook
 
-- Built on `ctx.tool.hook("execute.after")` and covers the `edit` and `write` tools. The `patch` tool is not covered.
+- Built on `ctx.tool.hook("execute.after")` and covers the `edit`, `write` and `patch` tools.
 - A `write` that replaces an existing file is sent as an edit whose old text is the file's content before the write, read in `execute.before`.
 - The checker's list is filtered by the plugin: a BDD or AAA keyword that introduces a step description is allowed where the checker allows only the bare keyword, and `allow` and `skipPaths` options add more. The allowed comments are removed from the list in the warning, which is dropped once the list is empty.
 - `prompt` is passed to the checker as `--prompt`, as `comment_checker.custom_prompt` is in oh-my-openagent.

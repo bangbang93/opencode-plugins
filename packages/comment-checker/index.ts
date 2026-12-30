@@ -11,13 +11,19 @@ const BDD_STEP = /^(given|when|then|arrange|act|assert)\b/i
 // The checker ends its warning with one `<comments>` element holding one `<comment>` element per comment.
 const COMMENTS_BLOCK = /<comments file="([^"]*)">\n([\s\S]*?)\n<\/comments>/
 const COMMENT_ELEMENT = /^\t<comment line-number="\d+">([\s\S]*?)<\/comment>$/gm
+// The header of every file a patch writes. `*** Move to:` follows an update header and names where that write lands.
+const PATCH_HEADER = /^\*\*\* (Add File|Update File|Delete File|Move to): (.+)$/
 
 type EditToolInput = { path: string; oldString: string; newString: string }
 type WriteToolInput = { path: string; content: string }
-type FileTool = "edit" | "write"
+type PatchToolInput = { patchText: string }
+type FileTool = "edit" | "write" | "patch"
 type CheckerInput =
   | { file_path: string; old_string: string; new_string: string }
   | { file_path: string; content: string }
+// `oldText` is undefined for a file that did not exist.
+type Change = { file: string; oldText: string | undefined; newText: string }
+type PatchEdit = { path: string; oldText: string | undefined; newText: string }
 
 type Options = {
   /** The checker to run instead of the one that comes with `@code-yeongyu/comment-checker`: a path, or the name of a command on `PATH`. */
@@ -80,16 +86,41 @@ function commentText(comment: string): string {
     .trim()
 }
 
-function toCheckerInput(tool: FileTool, input: EditToolInput | WriteToolInput, before: string | undefined): CheckerInput {
-  const { path } = input
-  if (tool === "edit") {
-    const { oldString, newString } = input as EditToolInput
-    return { file_path: path, old_string: oldString, new_string: newString }
+// `-` lines are the old text, `+` lines the new one and context lines neither, so a comment a hunk leaves in place
+// is never reported. A file the patch adds is new text only; a file with no added line is not returned.
+function parsePatch(patchText: string): PatchEdit[] {
+  const edits: Array<{ path: string; type: string; oldLines: string[]; newLines: string[] }> = []
+  let open = { path: "", type: "", oldLines: [] as string[], newLines: [] as string[] }
+  for (const raw of patchText.split("\n")) {
+    const line = raw.replace(/\r$/, "")
+    // Inside an update hunk only an unindented header ends the hunk; an indented one is a context line.
+    const head = open.type === "Update File" ? line.trimEnd() : line.trim()
+    if (head === "*** End Patch") break
+    const header = PATCH_HEADER.exec(head)
+    if (header !== null) {
+      const [, type, path] = header
+      if (type === "Move to") open.path = path.trim()
+      else {
+        open = { path: path.trim(), type, oldLines: [], newLines: [] }
+        if (type !== "Delete File") edits.push(open)
+      }
+      continue
+    }
+    if (head.startsWith("***") || head.startsWith("@@")) continue
+    if (open.type === "Add File" && line.startsWith("+")) open.newLines.push(line.slice(1))
+    if (open.type !== "Update File" || line === "" || line.startsWith(" ")) continue
+    if (line.startsWith("-")) open.oldLines.push(line.slice(1))
+    if (line.startsWith("+")) open.newLines.push(line.slice(1))
   }
-  const { content } = input as WriteToolInput
-  return before === undefined
-    ? { file_path: path, content }
-    : { file_path: path, old_string: before, new_string: content }
+  return edits.flatMap(({ path, oldLines, newLines }) =>
+    newLines.length === 0 ? [] : [{ path, oldText: oldLines.length === 0 ? undefined : oldLines.join("\n"), newText: newLines.join("\n") }],
+  )
+}
+
+function toCheckerInput({ file, oldText, newText }: Change): CheckerInput {
+  return oldText === undefined
+    ? { file_path: file, content: newText }
+    : { file_path: file, old_string: oldText, new_string: newText }
 }
 
 function check(binary: string, input: CheckerInput, prompt: string | undefined): Promise<string | undefined> {
@@ -124,18 +155,25 @@ function check(binary: string, input: CheckerInput, prompt: string | undefined):
   })
 }
 
-// Removes the allowed comments from the checker's list. Nothing is left to report once the list is empty.
-// A prompt without `{{comments}}` prints no list, so the warning goes out as the checker wrote it.
-function withoutAllowed(warning: string, allowed: RegExp[]): string | undefined {
-  const block = COMMENTS_BLOCK.exec(warning)
-  if (block === null) return warning
-  const kept = [...block[2].matchAll(COMMENT_ELEMENT)]
-    .filter(([, text]) => !allowed.some((pattern) => pattern.test(commentText(text))))
-    .map(([element]) => element)
-  if (kept.length === 0) return undefined
-  const { index } = block
-  const list = `<comments file="${block[1]}">\n${kept.join("\n")}\n</comments>`
-  return warning.slice(0, index) + list + warning.slice(index + block[0].length)
+// The checker's text once, then the comments that are still reported, one list per file. Nothing is left to
+// report once every list is empty. A prompt without `{{comments}}` prints no list, so that warning goes out as written.
+function mergedWarning(warnings: string[], allowed: RegExp[]): string | undefined {
+  let text: string | undefined
+  const lists: string[] = []
+  for (const warning of warnings) {
+    const block = COMMENTS_BLOCK.exec(warning)
+    if (block === null) {
+      text ??= warning
+      continue
+    }
+    const kept = [...block[2].matchAll(COMMENT_ELEMENT)]
+      .filter(([, comment]) => !allowed.some((pattern) => pattern.test(commentText(comment))))
+      .map(([element]) => element)
+    if (kept.length === 0) continue
+    text ??= warning.slice(0, block.index)
+    lists.push(`<comments file="${block[1]}">\n${kept.join("\n")}\n</comments>`)
+  }
+  return text === undefined ? undefined : text + lists.join("\n")
 }
 
 function withWarning<T>(content: string | ReadonlyArray<T> | undefined, warning: string) {
@@ -155,17 +193,28 @@ export default Plugin.define({
     // The content a write replaces, by tool call, so that the comments it keeps are not reported as new.
     const replaced = new Map<string, string>()
 
-    const fileOf = (input: EditToolInput | WriteToolInput) => resolve(ctx.location.directory, input.path)
+    const fileOf = (path: string) => resolve(ctx.location.directory, path)
     const isSkipped = (file: string) => {
       const path = relative(ctx.location.directory, file).split(sep).join("/")
       const target = path.startsWith("..") || isAbsolute(path) ? file : path
       return skipped.some((glob) => glob.test(target))
     }
+    const changesOf = (tool: FileTool, input: unknown, before: string | undefined): Change[] => {
+      if (tool === "edit") {
+        const { path, oldString, newString } = input as EditToolInput
+        return [{ file: fileOf(path), oldText: oldString, newText: newString }]
+      }
+      if (tool === "write") {
+        const { path, content } = input as WriteToolInput
+        return [{ file: fileOf(path), oldText: before, newText: content }]
+      }
+      return parsePatch((input as PatchToolInput).patchText).map(({ path, oldText, newText }) => ({ file: fileOf(path), oldText, newText }))
+    }
 
     await ctx.tool.hook("execute.before", async (event) => {
       if (event.tool !== "write") return
       try {
-        replaced.set(event.id, await readFile(fileOf(event.input as WriteToolInput), "utf8"))
+        replaced.set(event.id, await readFile(fileOf((event.input as WriteToolInput).path), "utf8"))
       } catch {
         // A file that cannot be read, such as one that does not exist yet, leaves nothing to diff against.
       }
@@ -175,21 +224,24 @@ export default Plugin.define({
       const before = replaced.get(event.id)
       replaced.delete(event.id)
       if (binary === null || event.status !== "completed") return
-      if (event.tool !== "edit" && event.tool !== "write") return
-      const input = event.input as EditToolInput | WriteToolInput
-      if (isSkipped(fileOf(input))) return
+      if (event.tool !== "edit" && event.tool !== "write" && event.tool !== "patch") return
       const last = lastWarningAt.get(event.sessionID) ?? 0
       if (Date.now() - last < WARN_GAP_PER_SESSION_MS) return
 
-      let warning: string | undefined
-      try {
-        warning = await check(binary, toCheckerInput(event.tool, input, before), prompt)
-      } catch (error) {
-        binary = null
-        console.error(`[comment-checker] disabled: ${(error as Error).message}`)
-        return
+      const warnings: string[] = []
+      for (const change of changesOf(event.tool, event.input, before)) {
+        if (isSkipped(change.file)) continue
+        let warning: string | undefined
+        try {
+          warning = await check(binary, toCheckerInput(change), prompt)
+        } catch (error) {
+          binary = null
+          console.error(`[comment-checker] disabled: ${(error as Error).message}`)
+          return
+        }
+        if (warning !== undefined) warnings.push(warning)
       }
-      warning = warning === undefined ? undefined : withoutAllowed(warning, allowed)
+      const warning = mergedWarning(warnings, allowed)
       if (warning === undefined) return
       lastWarningAt.set(event.sessionID, Date.now())
 

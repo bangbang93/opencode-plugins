@@ -277,6 +277,76 @@ test('"binary" runs that checker instead of the packaged one', async (t) => {
   assert.equal(textOf(event), "ok\n\nreported by the configured checker")
 })
 
+test("a patch is checked file by file from the lines its hunks remove and add, and reported as one warning", async (t) => {
+  const directory = tempProject()
+  const project = await setup(t, { prompt: "Comments left:\n{{comments}}", skipPaths: ["**/*Test.kt"] }, directory)
+  const content = "Success. Updated the following files:\nM src/a.ts\nM src/b.ts\nA src/c.py\nM src/UserTest.kt"
+  const event = completed(
+    "patch",
+    {
+      patchText: [
+        "*** Begin Patch",
+        "*** Update File: src/a.ts",
+        "@@",
+        " // hack",
+        "-val total = 0",
+        "+val total = 1",
+        "*** Update File: src/b.ts",
+        "@@ val price",
+        "-// old hack",
+        "+val price = 1",
+        `+// ${TODO}`,
+        "*** Add File: src/c.py",
+        `+# ${TODO}`,
+        '+print("hi")',
+        "*** Update File: src/UserTest.kt",
+        "@@",
+        `+// ${TODO}`,
+        "*** End Patch",
+      ].join("\n"),
+    },
+    content,
+  )
+  await project.after(event)
+  assert.equal(
+    textOf(event),
+    `${content}\n\nComments left:\n` +
+      `<comments file="${join(directory, "src/b.ts")}">\n\t<comment line-number="2">// ${TODO}</comment>\n</comments>\n` +
+      `<comments file="${join(directory, "src/c.py")}">\n\t<comment line-number="1"># ${TODO}</comment>\n</comments>`,
+  )
+})
+
+test("a patch that moves a file checks the destination and a move without an added line checks nothing", async (t) => {
+  const directory = tempProject()
+  const project = await setup(t, { prompt: "Comments left:\n{{comments}}" }, directory)
+  const event = completed(
+    "patch",
+    {
+      patchText: [
+        "*** Begin Patch",
+        "*** Update File: old.ts",
+        "*** Move to: new.ts",
+        "@@",
+        "-const total = 0",
+        `+// ${TODO}`,
+        "+const total = 0",
+        "*** Update File: keep.ts",
+        "*** Move to: kept.ts",
+        "@@",
+        " // hack",
+        "*** End Patch",
+      ].join("\n"),
+    },
+    "Success. Updated the following files:\nM new.ts\nM kept.ts",
+  )
+  await project.after(event)
+  assert.equal(
+    textOf(event),
+    `Success. Updated the following files:\nM new.ts\nM kept.ts\n\nComments left:\n` +
+      `<comments file="${join(directory, "new.ts")}">\n\t<comment line-number="1">// ${TODO}</comment>\n</comments>`,
+  )
+})
+
 test("an option of the wrong type fails the setup with its name", async () => {
   const cases = [
     [{ allow: "TODO" }, 'comment-checker: "allow" must be an array of strings'],

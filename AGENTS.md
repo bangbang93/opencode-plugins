@@ -53,8 +53,8 @@ specifiers. Node 22.18 or newer is required for `pnpm test`.
 
 Behavior the tests and users rely on:
 
-- Only `completed` events of the `edit` and `write` tools are checked. `patch` is not covered. A file matching a
-  `skipPaths` glob is not checked either.
+- Only `completed` events of the `edit`, `write` and `patch` tools are checked. A file matching a `skipPaths`
+  glob is not checked either.
 - The hook never throws. If the checker binary cannot be resolved, spawned or run, the plugin logs
   `[comment-checker] disabled: …` once and returns from every later event. An option of the wrong type is the one
   thing that fails, at setup, with the option's name in the message.
@@ -64,10 +64,17 @@ Behavior the tests and users rely on:
   `content`. A `write` that replaces an existing file is sent as `Edit`, with the file's content from
   `execute.before` as `old_string`, so the comments it keeps are not reported. A file that cannot be read in
   `execute.before`, including one that does not exist yet, is sent as `Write`.
+- A `patch` is one check per file its hunks add lines to, read from `patchText`: for `*** Update File:` the `-`
+  lines are the old text and the `+` lines the new text, context lines count for neither because the checker
+  compares comments by text, and `*** Move to:` names the file. `*** Add File:` is new text only and is sent as
+  `Write`, and a file with no added line is not checked. Inside an update hunk only an unindented `***` header ends
+  the hunk.
 - A session gets one warning per 30 seconds, counted from the delivered warning. Sessions are independent.
 - The warning is the checker's stderr when it exits with code 2, with the allowed comments removed from its
-  `<comments>` element. Nothing is appended once the element would be empty. A comment is allowed when its text
-  without markers matches `^(given|when|then|arrange|act|assert)\b` or a pattern of `allow`, both case-insensitively.
+  `<comments>` element. A call that checks several files is reported as one warning: the checker's text once, then
+  one `<comments>` element per file. Nothing is appended once every element would be empty. A comment is allowed
+  when its text without markers matches `^(given|when|then|arrange|act|assert)\b` or a pattern of `allow`, both
+  case-insensitively.
 - The warning is appended to `result.content`: joined to a string after two newlines, added as a `{ type: "text" }`
   part to an array, or used as the content when there is none.
 - `prompt` is passed as `--prompt`, and `undefined` keeps the checker's built-in text. `{{comments}}` expands to the

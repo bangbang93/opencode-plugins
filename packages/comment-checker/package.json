@@ -1,7 +1,7 @@
 {
   "name": "@bangbang93/opencode-comment-checker",
   "version": "0.3.0",
-  "description": "OpenCode plugin that makes the model justify or remove comments it adds with edit and write",
+  "description": "OpenCode plugin that makes the model justify or remove comments it adds with edit, write and patch",
   "type": "module",
   "license": "MIT",
   "repository": {

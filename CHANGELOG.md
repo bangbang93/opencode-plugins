@@ -9,7 +9,13 @@ before `0.1.0`. It is not a release and has no tag.
 
 ## Unreleased
 
-Nothing.
+### @bangbang93/opencode-comment-checker
+
+#### Added
+
+- `patch` is checked: the lines a hunk adds to each file are the new text and the lines it removes the old one, so a
+  comment the hunk leaves in place is not reported. `*** Move to:` checks the destination, and one patch is reported
+  as a single warning with one list per file.
 
 ## @bangbang93/opencode-comment-checker
 

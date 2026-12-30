@@ -19,6 +19,16 @@ before `0.1.0`. It is not a release and has no tag.
 
 ## @bangbang93/opencode-comment-checker
 
+### 0.3.0 — 2026-12-07
+
+[Changes](https://github.com/bangbang93/opencode-plugins/compare/comment-checker-v0.2.0...comment-checker-v0.3.0)
+
+#### Added
+
+- `binary` option: the checker to run instead of the one that comes with `@code-yeongyu/comment-checker`, as a path or
+  the name of a command on `PATH`. The published checker does not check `.kts` files; a build with the upstream fix
+  can be used before its release. One that cannot be started disables the plugin like a missing packaged checker.
+
 ### 0.2.0 — 2026-12-01
 
 [Changes](https://github.com/bangbang93/opencode-plugins/compare/comment-checker-v0.1.0...comment-checker-v0.2.0)
@@ -101,6 +111,15 @@ before `0.1.0`. It is not a release and has no tag.
   subagent has its own session.
 
 ## @bangbang93/opencode-aio
+
+### 0.3.0 — 2026-12-07
+
+[Changes](https://github.com/bangbang93/opencode-plugins/compare/opencode-aio-v0.2.0...opencode-aio-v0.3.0)
+
+#### Changed
+
+- Depends on `@bangbang93/opencode-comment-checker` 0.3.0, so `binary` can be set under `"comment-checker"` in the
+  bundle's options.
 
 ### 0.2.0 — 2026-12-01
 
